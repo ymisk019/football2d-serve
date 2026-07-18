@@ -1,0 +1,15 @@
+{
+  "name": "football2d-relay-server",
+  "version": "1.0.0",
+  "description": "سيرفر Relay بسيط بـ WebSocket لمزامنة مباريات Football2D الأونلاين بالوقت الحقيقي",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}
