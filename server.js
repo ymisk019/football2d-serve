@@ -141,6 +141,17 @@ wss.on('connection', (ws) => {
         break;
       }
 
+      // دردشة داخل المباراة: بس نمرّر النص للطرف التاني بنفس الغرفة (بدون تخزين).
+      case 'chat': {
+        const room = rooms.get(ws.roomCode);
+        if (!room) return;
+        room.lastActivity = Date.now();
+        const text = String(msg.text || '').slice(0, 200); // حد أقصى لطول الرسالة منعاً لإساءة الاستخدام
+        if (!text.trim()) return;
+        send(peerOf(ws), { type: 'chat', from: ws.role, text });
+        break;
+      }
+
       default:
         break;
     }
@@ -179,3 +190,15 @@ setInterval(() => {
 httpServer.listen(PORT, () => {
   console.log(`Football2D relay server listening on port ${PORT}`);
 });
+
+// --- منع النوم (Keep-Alive): استضافات مجانية متل Render بتنيّم السيرفر بعد
+// ~15 دقيقة بدون طلبات وارده، وبعدين الاتصال التالي بياخد 30-60 ثانية "يصحى"
+// (هاد أكبر سبب لحسّ اللاق المفاجئ عند أول اتصال). هون منبعت لحالنا طلب HTTP
+// كل ~10 دقايق حتى نضل "نشيطين" بنظر الاستضافة. RENDER_EXTERNAL_URL بتنحط
+// تلقائياً من Render نفسه بمتغيرات البيئة، فما في داعي نحطها يدوياً.
+const SELF_URL = process.env.RENDER_EXTERNAL_URL || '';
+if (SELF_URL) {
+  setInterval(() => {
+    http.get(SELF_URL, (res) => { res.resume(); }).on('error', () => { /* تجاهل */ });
+  }, 10 * 60 * 1000);
+}
